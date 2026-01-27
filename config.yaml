@@ -1,0 +1,52 @@
+# LitReport Configuration
+
+# User Information
+user:
+  name: "Samuel Sledzieski"
+  email: "samslresearch@gmail.com"
+
+# RSS Feeds to Monitor
+feeds:
+  - name: "arXiv q-bio"
+    url: "http://rss.arxiv.org/rss/q-bio"
+  - name: "bioRxiv Bioinformatics"
+    url: "http://connect.biorxiv.org/biorxiv_xml.php?subject=bioinformatics"
+  # Add more feeds as needed
+
+# Research Keywords
+keywords:
+  - "machine learning"
+  - "protein interaction"
+  - "protein language models"
+  - "systems biology"
+  - "structure biology"
+  # Add your research keywords
+
+# Publications (for relevance matching)
+publications:
+  # Option 1: Google Scholar URL
+  google_scholar_url: "https://scholar.google.com/citations?hl=en&user=BoZ7AqYAAAAJ"
+
+  # Option 2: Your website publications page URL (fallback)
+  website_url: "https://samsl.io/publications"
+
+  # Option 3: Manual list (fallback if both above fail)
+  manual_list:
+    - ""
+
+# LLM Settings
+llm:
+  provider: "openai" # Options: "anthropic", "openai"
+  model: "gpt-4" # or "gpt-4" for OpenAI
+  max_tokens: 2000
+
+# Email Settings
+email:
+  smtp_server: "smtp.gmail.com"
+  smtp_port: 587
+  from_address: "samslresearch@gmail.com"
+  subject: "Daily Literature Update - {date}"
+
+# Processing Settings
+processing:
+  days_to_check: 3 # How many days back to check for new papers
