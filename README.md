@@ -122,12 +122,24 @@ For more reliable scheduling that handles sleep/wake, create a launchd plist:
 <dict>
     <key>Label</key>
     <string>com.litreport.daily</string>
+
     <key>ProgramArguments</key>
     <array>
         <string>/bin/bash</string>
+        <string>-l</string>
         <string>-c</string>
-        <string>cd /Users/ssledzieski/GitHub/LitReport && make run >> /tmp/litreport.log 2>&1</string>
+        <string>cd /Users/ssledzieski/GitHub/LitReport && /usr/bin/make run</string>
     </array>
+
+    <key>WorkingDirectory</key>
+    <string>/Users/ssledzieski/GitHub/LitReport</string>
+
+    <key>StandardOutPath</key>
+    <string>/tmp/litreport.log</string>
+
+    <key>StandardErrorPath</key>
+    <string>/tmp/litreport_error.log</string>
+
     <key>StartCalendarInterval</key>
     <array>
         <dict>
@@ -171,11 +183,24 @@ For more reliable scheduling that handles sleep/wake, create a launchd plist:
             <integer>5</integer>
         </dict>
     </array>
+
     <key>RunAtLoad</key>
     <false/>
+
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>PATH</key>
+        <string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+    </dict>
 </dict>
 </plist>
 ```
+
+   **Important**: Update the path `/opt/homebrew/bin/make` if your `make` is elsewhere:
+
+   ```bash
+   which make  # Use this path in ProgramArguments above
+   ```
 
 1. Load the job:
 
@@ -183,10 +208,47 @@ For more reliable scheduling that handles sleep/wake, create a launchd plist:
 launchctl load ~/Library/LaunchAgents/com.litreport.daily.plist
 ```
 
-1. To unload:
+1. **Test immediately** (don't wait for scheduled time):
 
 ```bash
+# Trigger the job manually to test
+launchctl start com.litreport.daily
+
+# Wait a few seconds, then check logs
+cat /tmp/litreport.log
+cat /tmp/litreport_error.log
+```
+
+1. **If still not working**, check these common issues:
+
+```bash
+# 1. Check if job is actually loaded
+launchctl list | grep litreport
+# Should show: PID  Status  Label (if PID is -, job isn't running)
+
+# 2. Check plist syntax
+plutil -lint ~/Library/LaunchAgents/com.litreport.daily.plist
+# Should show: OK
+
+# 3. Verify make and uv are in PATH
+/opt/homebrew/bin/make -v
+which uv
+
+# 4. Test the command manually
+cd /Users/ssledzieski/GitHub/LitReport && make run
+```
+
+1. To unload and reload after changes:
+
+```bash
+# Unload old version
 launchctl unload ~/Library/LaunchAgents/com.litreport.daily.plist
+
+# Reload with changes
+launchctl load ~/Library/LaunchAgents/com.litreport.daily.plist
+
+# Test it
+launchctl start com.litreport.daily
 ```
 
 **Benefits:**
@@ -194,6 +256,7 @@ launchctl unload ~/Library/LaunchAgents/com.litreport.daily.plist
 - Runs even after wake from sleep (catches up on missed runs)
 - More reliable than cron on macOS
 - System-native scheduling
+- Separate error logging for easier debugging
 
 ## Development
 
