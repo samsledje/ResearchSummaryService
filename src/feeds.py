@@ -1,12 +1,15 @@
 """RSS feed parsing and paper tracking."""
 
 import json
+import logging
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
 import feedparser
 
 from config import Config, get_data_dir
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -59,20 +62,16 @@ def fetch_new_papers(config: Config) -> list[Paper]:
 
     # Fetch from each feed
     for feed_config in config.feeds:
-        print(f"Fetching papers from {feed_config.name}...")
-        try:
-            papers = _parse_feed(feed_config.url, feed_config.name, cutoff_date)
-            all_papers.extend(papers)
-            print(f"  Found {len(papers)} recent papers")
-        except Exception as e:
-            print(f"  Failed to fetch {feed_config.name}: {e}")
-            raise
+        logger.info(f"Fetching papers from {feed_config.name}...")
+        papers = _parse_feed(feed_config.url, feed_config.name, cutoff_date)
+        all_papers.extend(papers)
+        logger.info(f"  Found {len(papers)} recent papers")
 
     # Filter out already processed papers
     processed_urls = _load_processed_papers()
     new_papers = [p for p in all_papers if p.url not in processed_urls]
 
-    print(f"\nTotal new papers to process: {len(new_papers)}")
+    logger.info(f"Total new papers to process: {len(new_papers)}")
     return new_papers
 
 
@@ -95,7 +94,7 @@ def mark_papers_processed(papers: list[Paper]):
     with open(processed_file, "w") as f:
         json.dump(data, f, indent=2)
 
-    print(f"Marked {len(papers)} papers as processed")
+    logger.info(f"Marked {len(papers)} papers as processed")
 
 
 def _parse_feed(feed_url: str, feed_name: str, cutoff_date: datetime) -> list[Paper]:
@@ -195,5 +194,5 @@ def _load_processed_papers() -> set:
             data = json.load(f)
         return set(data.get("urls", []))
     except Exception as e:
-        print(f"Failed to load processed papers: {e}")
+        logger.warning(f"Failed to load processed papers: {e}")
         return set()

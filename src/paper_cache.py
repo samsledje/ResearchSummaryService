@@ -40,7 +40,7 @@ def load_paper_cache() -> dict[str, dict]:
         with open(CACHE_FILE) as f:
             return json.load(f)
     except (json.JSONDecodeError, OSError) as e:
-        print(f"Warning: Could not load paper cache: {e}")
+        logger.warning(f"Could not load paper cache: {e}")
         return {}
 
 
@@ -97,9 +97,9 @@ def clear_paper_cache() -> None:
     """
     if CACHE_FILE.exists():
         CACHE_FILE.unlink()
-        print(f"Deleted paper cache: {CACHE_FILE}")
+        logger.info(f"Deleted paper cache: {CACHE_FILE}")
     else:
-        print(f"No paper cache to delete: {CACHE_FILE}")
+        logger.info(f"No paper cache to delete: {CACHE_FILE}")
 
 
 def get_cache_stats() -> dict:

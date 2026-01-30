@@ -1,6 +1,7 @@
 """Publication management - fetch and cache user's publications."""
 
 import json
+import logging
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -9,6 +10,8 @@ from bs4 import BeautifulSoup
 from scholarly import scholarly
 
 from config import Config, get_data_dir
+
+logger = logging.getLogger(__name__)
 
 
 def load_publications(config: Config) -> list[str]:
@@ -32,7 +35,7 @@ def load_publications(config: Config) -> list[str]:
     # Try to load from cache first
     publications = _load_from_cache(cache_file)
     if publications:
-        print(f"Loaded {len(publications)} publications from cache")
+        logger.info(f"Loaded {len(publications)} publications from cache")
         return publications
 
     # Try Google Scholar
@@ -41,10 +44,10 @@ def load_publications(config: Config) -> list[str]:
             publications = _fetch_from_google_scholar(config.publications.google_scholar_url)
             if publications:
                 _save_to_cache(cache_file, publications)
-                print(f"Fetched {len(publications)} publications from Google Scholar")
+                logger.info(f"Fetched {len(publications)} publications from Google Scholar")
                 return publications
         except Exception as e:
-            print(f"Failed to fetch from Google Scholar: {e}")
+            logger.warning(f"Failed to fetch from Google Scholar: {e}")
 
     # Try website URL
     if config.publications.website_url:
@@ -52,16 +55,16 @@ def load_publications(config: Config) -> list[str]:
             publications = _fetch_from_website(config.publications.website_url)
             if publications:
                 _save_to_cache(cache_file, publications)
-                print(f"Fetched {len(publications)} publications from website")
+                logger.info(f"Fetched {len(publications)} publications from website")
                 return publications
         except Exception as e:
-            print(f"Failed to fetch from website: {e}")
+            logger.warning(f"Failed to fetch from website: {e}")
 
     # Fall back to manual list
     if config.publications.manual_list:
         publications = config.publications.manual_list
         _save_to_cache(cache_file, publications)
-        print(f"Using {len(publications)} publications from manual list")
+        logger.info(f"Using {len(publications)} publications from manual list")
         return publications
 
     raise ValueError(
@@ -81,12 +84,12 @@ def _load_from_cache(cache_file: Path, max_age_days: int = 7) -> list[str]:
         # Check cache age
         cached_date = datetime.fromisoformat(data["timestamp"])
         if datetime.now() - cached_date > timedelta(days=max_age_days):
-            print("Cache is too old, will refresh")
+            logger.info("Cache is too old, will refresh")
             return []
 
         return data["publications"]
     except Exception as e:
-        print(f"Failed to load cache: {e}")
+        logger.warning(f"Failed to load cache: {e}")
         return []
 
 

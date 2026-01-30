@@ -651,4 +651,121 @@ When modifying this codebase:
 
 ---
 
-*Last Updated: January 27, 2026*
+## Recent Changes (v0.2.0 - January 30, 2026)
+
+### Critical Bug Fixes
+
+- **Fixed duplicate `main()` function**: Removed second implementation that used print statements
+- **Fixed OllamaProvider**: Corrected all 6 copy-paste errors from OpenAI provider
+  - Updated docstrings and log messages
+  - Renamed `_call_openai()` to `_call_ollama()`
+  - Fixed API call to use `client.generate()` instead of OpenAI chat API
+  - Corrected response parsing to use `response.get('response', '')`
+- **Fixed test suite**: Updated to use `ConcreteLLMProvider` instead of instantiating abstract base class
+
+### Async Integration
+
+- **Integrated async RSS fetching**: `main.py` now uses `feeds_async.py` for concurrent feed processing
+- **Added `aiofiles` dependency**: Fixed missing import in `feeds_async.py`
+- **Converted main() to async**: Uses `asyncio.run(main())` for proper async execution
+- **Async paper tracking**: Uses `mark_papers_processed_async()` for non-blocking I/O
+
+### Logging Migration Completed
+
+- **All modules now use structured logging**:
+  - `paper_cache.py`: Added logger, replaced all print statements
+  - `publication_summary.py`: Added logger, replaced all print statements
+  - `publications.py`: Added logger, replaced all print statements
+  - `email_sender.py`: Added logger, replaced all print statements
+- **Logging setup**: Added `setup_logging()` call at start of `main()`
+- **Consistent patterns**: `logger.info()` for normal flow, `logger.warning()` for issues, `logger.error()` for failures
+
+### Architecture Improvements
+
+- **BaseLLMProvider**: Abstract base class with shared functionality
+  - `_build_prompt()`: Common prompt construction
+  - `_parse_response()`: Shared response parsing logic
+  - `_get_cache_key()` and cache management methods
+  - Three concrete implementations: AnthropicProvider, OpenAIProvider, OllamaProvider
+- **Batch size consistency**: All providers now accept `batch_size` as keyword-only parameter
+- **Correct Ollama API usage**: Uses `client.generate()` with proper response structure
+
+### Documentation Updates
+
+- **IMPROVEMENTS.md**: Rewritten to show only future enhancements, removed false completion claims
+- **AGENTS.md**: Updated with async architecture, BaseLLMProvider details, test infrastructure
+- **Deleted demo_improvements.py**: Removed broken demo script
+
+### Test Suite Status
+
+- **All tests passing**: 8/8 tests pass
+- **Fixed test assertions**: Updated to use keyword arguments matching actual implementations
+- **Test infrastructure**: `ConcreteLLMProvider` helper in `test_utils.py` for testing abstract methods
+
+---
+
+## Version History
+
+### v0.2.0 - Current State (January 30, 2026)
+
+**Architecture**:
+
+- Async RSS feed processing with `feeds_async.py`
+- Abstract `BaseLLMProvider` with three concrete implementations
+- Structured logging throughout all modules
+- Input validation with `validation.py`
+- Paper-level and batch-level LLM caching
+- Test suite with `ConcreteLLMProvider` helper
+
+**Working Features**:
+
+- Configuration loading (Pydantic)
+- Async RSS parsing (concurrent feed fetching)
+- Publication fetching (3-tier fallback)
+- Publication summarization (LLM-based, cached)
+- Paper analysis (Anthropic, OpenAI, Ollama providers)
+- Paper-level caching (per-URL results)
+- Batch-level caching (per-prompt hash)
+- Email generation and sending
+- HTML report generation and archival
+- Input validation at startup
+
+**Known Issues**:
+
+- Pydantic deprecation warning (class-based `config` syntax)
+- Limited test coverage (basic functionality only)
+
+**Breaking Changes from v0.1.0**:
+
+- `main.py` now async (must use `asyncio.run(main())`)
+- Imports changed from `feeds` to `feeds_async`
+- All LLM providers require keyword arguments
+- Logging must be configured before use
+
+### v0.1.0 - Initial Implementation (January 27, 2026)
+
+**Features**:
+
+- RSS feed parsing
+- Google Scholar integration
+- LLM analysis (Anthropic, OpenAI)
+- Email sending
+- HTML report generation
+
+**Architecture**:
+
+- uv for dependency management
+- ruff for linting/formatting
+- Pydantic for configuration
+- JSON for state management
+
+**Key Decisions**:
+
+- Simple, single-user design
+- Configuration-driven
+- No database
+- 7-day report retention
+
+---
+
+*Last Updated: January 30, 2026*

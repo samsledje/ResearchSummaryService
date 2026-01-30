@@ -1,97 +1,197 @@
-# LitReport
+# LitReport 📚
 
-AI-powered scientific literature monitoring tool. Automatically scrapes RSS feeds, identifies relevant papers using LLM comparison against your research, and sends daily email summaries.
+**Never miss a relevant paper again.** LitReport monitors scientific RSS feeds, uses AI to identify papers related to your research, and emails you a daily summary of what matters.
 
-## Setup
+## What It Does
 
-### Quick Start with Makefile
+- 📰 Monitors RSS feeds from arXiv, Nature, Science, and other journals
+- 🤖 Uses AI (Claude, GPT, or local Ollama) to compare papers to your research
+- 📧 Sends daily email summaries with the most relevant papers
+- 💾 Saves local HTML reports you can browse anytime
+- 🚀 Runs automatically in the background - set it and forget it
 
-1. **Install uv (if not already installed):**
+## Quick Start
 
-   ```bash
-   curl -LsSf https://astral.sh/uv/install.sh | sh
-   ```
+### 1. Install Dependencies
 
-2. **Install dependencies:**
+First, install `uv` (a fast Python package manager):
 
-   ```bash
-   make setup
-   ```
+```bash
+curl -LsSf https://astral.sh/uv/install.sh | sh
+```
 
-3. **Configure environment variables:**
+Then install LitReport's dependencies:
 
-   ```bash
-   cp .env.example .env
-   # Edit .env with your API keys and credentials
-   ```
+```bash
+make setup
+```
 
-4. **Configure settings:**
-   - Edit `config.yaml` with your RSS feeds, keywords, and publications
-   - Update email settings and LLM preferences
+### 2. Get Your API Keys
 
-5. **Run manually:**
+You'll need API keys from at least one LLM provider:
 
-   ```bash
-   make run
-   ```
+- **Anthropic (Claude)**: Get key at [console.anthropic.com](https://console.anthropic.com/) (recommended - best quality)
+- **OpenAI (GPT)**: Get key at [platform.openai.com](https://platform.openai.com/)
+- **Ollama (Local)**: Free! [Download Ollama](https://ollama.ai/) and run `ollama pull llama3.2:3b`
 
-6. **Set up daily cron job (weekdays only):**
+### 3. Set Up Email (Gmail)
 
-   ```bash
-   # Edit crontab
-   crontab -e
+Gmail requires a special app password:
 
-   # Add this line (run at 8 AM, Monday-Friday only)
-   0 8 * * 1-5 cd /Users/ssledzieski/GitHub/LitReport && make run >> /tmp/litreport.log 2>&1
-   ```
+1. Enable 2-Factor Authentication: [myaccount.google.com/security](https://myaccount.google.com/security)
+2. Create app password: [myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords)
+   - Select "Mail" → "Other" → Name it "LitReport"
+   - Copy the 16-character password shown
 
-   **Important for macOS users:**
-   - Cron jobs won't run if your laptop is asleep/closed
-   - For more reliable scheduling, consider using `launchd` (see "Scheduling Options" below)
-   - If using cron, ensure your laptop is awake at the scheduled time
+### 4. Configure LitReport
 
-### Manual Setup (without Makefile)
+Create your configuration file:
 
-Alternatively, you can use uv commands directly:
+```bash
+cp .env.example .env
+```
 
-1. **Install uv (if not already installed):**
+Edit `.env` and add your credentials:
 
-   ```bash
-   curl -LsSf https://astral.sh/uv/install.sh | sh
-   ```
+```bash
+# LLM Provider (choose one)
+ANTHROPIC_API_KEY=sk-ant-xxxxx          # If using Claude
+OPENAI_API_KEY=sk-xxxxx                 # If using GPT
+# (Ollama doesn't need a key)
 
-2. **Install dependencies:**
+# Email Settings
+SMTP_USERNAME=your-email@gmail.com
+SMTP_PASSWORD=abcdefghijklmnop          # The 16-char app password (no spaces)
+EMAIL_FROM=your-email@gmail.com         # Same as SMTP_USERNAME
+```
 
-   ```bash
-   uv sync
-   ```
+Edit `config.yaml` to customize:
 
-3. **Configure environment variables:**
+```yaml
+# Your information
+user:
+  name: "Your Name"
+  email: "your-email@gmail.com"
 
-   ```bash
-   cp .env.example .env
-   # Edit .env with your API keys and credentials
-   ```
+# Keywords that define your research interests
+keywords:
+  - "machine learning"
+  - "protein structure"
+  - "your research topics here"
 
-4. **Configure settings:**
-   - Edit `config.yaml` with your RSS feeds, keywords, and publications
-   - Update email settings and LLM preferences
+# RSS feeds to monitor (examples included, add your own!)
+feeds:
+  - name: "arXiv CS.AI"
+    url: "http://export.arxiv.org/rss/cs.AI"
+  - name: "Nature"
+    url: "https://www.nature.com/nature.rss"
 
-5. **Run manually:**
+# Which LLM to use
+llm:
+  provider: "anthropic"  # or "openai" or "ollama"
+  model: "claude-3-5-sonnet-20241022"
+```
 
-   ```bash
-   uv run python src/main.py
-   ```
+### 5. Test It
 
-6. **Set up daily cron job (weekdays only):**
+Run LitReport manually to make sure everything works:
 
-   ```bash
-   # Edit crontab
-   crontab -e
+```bash
+make run
+```
 
-   # Add this line (run at 8 AM, Monday-Friday only)
-   0 8 * * 1-5 cd /Users/ssledzieski/GitHub/LitReport && uv run python src/main.py >> /tmp/litreport.log 2>&1
-   ```
+You should see it:
+
+1. Customization
+
+### Finding RSS Feeds
+
+Popular sources:
+
+- **arXiv**: `http://export.arxiv.org/rss/[category]`
+  - CS.AI, CS.LG, CS.CL, physics, math, bio, etc.
+  - Full list: [arxiv.org/help/rss](https://arxiv.org/help/rss)
+- **Nature journals**: `https://www.nature.com/[journal].rss`
+- **Science**: Check individual journal websites
+- **PubMed**: Set up searches and get RSS feeds
+- **bioRxiv/medRxiv**: Available on their websites
+
+### Adjusting Relevance
+
+Edit `config.yaml`:
+
+```yaml
+# More keywords = more papers found
+keywords:
+  - "specific terms"
+  - "related to"
+  - "your research"
+
+# Add your publications so AI knows your work
+publications:
+  google_scholar_url: "https://scholar.google.com/citations?user=YOUR_ID"
+  # Or list them manually:
+  manual_list:
+    - "Your important paper title"
+```
+
+The AI uses your keywords and publications to judge relevance on a 1-10 scale. Papers scoring 6+ are included in your email.
+
+## Useful Commands
+
+```bash
+make run            # Run LitReport now
+make latest         # View the latest report in your browser
+make stats          # See cache statistics
+make clear-all      # Clear all caches (fresh start)
+make help           # Show all available commands
+```
+
+## Troubleshooting
+
+### No email received
+
+1. Check spam folder
+2. Verify email settings in `.env`:
+   - `SMTP_USERNAME` = your full email address
+   - `SMTP_PASSWORD` = the 16-character app password (no spaces)
+   - `EMAIL_FROM` = same as SMTP_USERNAME
+3. Test manually with `make run` and watch for errors
+
+### "Authentication failed" error
+
+- Make sure you created an **app password**, not using your regular Gmail password
+- 2-Factor Authentication must be enabled on your Google account
+- Remove any spaces from the app password
+
+### No papers found
+
+- Check that RSS feed URLs are correct (try opening them in a browser)
+- Ensure your keywords match the type of papers in those feeds
+- Try running with `make run` to see what's happening
+
+### "Module not found" or "Command not found"
+
+Run `make setup` again to install dependencies
+
+## Advanced Setup (macOS)
+
+<details>
+<summary>Click to expand detailed launchd setup</summary>
+
+For more reliable scheduling that runs even after sleep, cchctl load ~/Library/LaunchAgents/com.litreport.daily.plist
+
+```
+
+**Linux/Unix (using cron):**
+
+```bash
+crontab -e
+# Add this line to run weekdays at 8 AM:
+0 8 * * 1-5 cd /path/to/LitReport && make run >> /tmp/litreport.log 2>&1
+```
+
+**Note:** Cron won't run if your computer is asleep!
 
 ## Scheduling Options
 
@@ -161,144 +261,35 @@ For more reliable scheduling that handles sleep/wake, create a launchd plist:
         <dict>
             <key>Hour</key>
             <integer>10</integer>
-            <key>Minute</key>
-            <integer>0</integer>
-            <key>Weekday</key>
-            <integer>3</integer>
-        </dict>
-        <dict>
-            <key>Hour</key>
-            <integer>10</integer>
-            <key>Minute</key>
-            <integer>0</integer>
-            <key>Weekday</key>
-            <integer>4</integer>
-        </dict>
-        <dict>
-            <key>Hour</key>
-            <integer>10</integer>
-            <key>Minute</key>
-            <integer>0</integer>
-            <key>Weekday</key>
-            <integer>5</integer>
-        </dict>
-    </array>
+This approach runs even after your computer wakes from sleep.
 
-    <key>RunAtLoad</key>
-    <false/>
+</details>
 
-    <key>EnvironmentVariables</key>
-    <dict>
-        <key>PATH</key>
-        <string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
-    </dict>
-</dict>
-</plist>
-```
+## How LitReport Works
 
-   **Important**: Update the path `/opt/homebrew/bin/make` if your `make` is elsewhere:
+1. **Learns your research** - Fetches your publications from Google Scholar
+2. **Monitors feeds** - Checks RSS feeds for new papers daily
+3. **AI analysis** - Compares each paper against your work and keywords
+4. **Smart caching** - Remembers papers it's already analyzed (saves API costs!)
+5. **Email summary** - Sends you the relevant papers with AI-generated summaries
+6. **Local archive** - Saves HTML reports you can browse anytime
 
-   ```bash
-   which make  # Use this path in ProgramArguments above
-   ```
+## About
 
-1. Load the job:
+LitReport helps researchers stay current without drowning in papers. It's designed to:
 
-```bash
-launchctl load ~/Library/LaunchAgents/com.litreport.daily.plist
-```
+- Be simple to set up and use
+- Run reliably in the background
+- Cost very little to operate (caching minimizes API calls)
+- Give you back time for actual research
 
-1. **Test immediately** (don't wait for scheduled time):
+**Cost estimate:** ~$1-5/month for API calls, depending on number of feeds
 
-```bash
-# Trigger the job manually to test
-launchctl start com.litreport.daily
+## Contributing
 
-# Wait a few seconds, then check logs
-cat /tmp/litreport.log
-cat /tmp/litreport_error.log
-```
+Found a bug? Have a feature idea? Pull requests welcome!
 
-1. **If still not working**, check these common issues:
-
-```bash
-# 1. Check if job is actually loaded
-launchctl list | grep litreport
-# Should show: PID  Status  Label (if PID is -, job isn't running)
-
-# 2. Check plist syntax
-plutil -lint ~/Library/LaunchAgents/com.litreport.daily.plist
-# Should show: OK
-
-# 3. Verify make and uv are in PATH
-/opt/homebrew/bin/make -v
-which uv
-
-# 4. Test the command manually
-cd /Users/ssledzieski/GitHub/LitReport && make run
-```
-
-1. To unload and reload after changes:
-
-```bash
-# Unload old version
-launchctl unload ~/Library/LaunchAgents/com.litreport.daily.plist
-
-# Reload with changes
-launchctl load ~/Library/LaunchAgents/com.litreport.daily.plist
-
-# Test it
-launchctl start com.litreport.daily
-```
-
-**Benefits:**
-
-- Runs even after wake from sleep (catches up on missed runs)
-- More reliable than cron on macOS
-- System-native scheduling
-- Separate error logging for easier debugging
-
-## Development
-
-### Using Makefile (Recommended)
-
-```bash
-# Code quality
-make lint           # Run linter
-make format         # Format code
-make check          # Lint + format check
-
-# Cache management
-make clear-cache        # Clear per-paper LLM cache
-make clear-llm-cache    # Clear batch-level LLM cache
-make clear-all          # Clear all caches
-
-# Reports
-make latest         # Show latest report as plain text
-make stats          # Show cache statistics
-
-# Help
-make help           # Show all available commands
-```
-
-### Manual Commands
-
-**Lint and format code:**
-
-```bash
-# Check for issues
-uv run ruff check src/
-
-# Auto-fix issues
-uv run ruff check --fix src/
-
-# Format code
-uv run ruff format src/
-```
-
-## Configuration
-
-### Email Setup (Gmail)
+For major changes, see `AGENTS.md` for architecture details.
 
 Gmail requires an **app-specific password** (not your regular Gmail password) for sending emails via SMTP.
 
@@ -321,7 +312,7 @@ Gmail requires an **app-specific password** (not your regular Gmail password) fo
    SMTP_PASSWORD=abcdefghijklmnop  # The 16-char password (no spaces)
    ```
 
-4. **Update your `config.yaml` file:**
+1. **Update your `config.yaml` file:**
 
    ```yaml
    email:

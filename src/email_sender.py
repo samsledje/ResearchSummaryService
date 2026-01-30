@@ -1,5 +1,6 @@
 """Email generation and sending."""
 
+import logging
 import smtplib
 from datetime import datetime
 from email.mime.multipart import MIMEMultipart
@@ -8,6 +9,8 @@ from email.mime.text import MIMEText
 from jinja2 import Template
 
 from config import Config, EnvSettings, get_data_dir
+
+logger = logging.getLogger(__name__)
 
 
 def send_daily_report(relevant_papers: list[dict], config: Config, env: EnvSettings):
@@ -20,7 +23,7 @@ def send_daily_report(relevant_papers: list[dict], config: Config, env: EnvSetti
         env: Environment settings
     """
     if not relevant_papers:
-        print("No relevant papers found, skipping email")
+        logger.info("No relevant papers found, skipping email")
         return
 
     # Generate email content
@@ -43,7 +46,7 @@ def send_daily_report(relevant_papers: list[dict], config: Config, env: EnvSetti
     _cleanup_old_reports()
 
     # Send email
-    print(f"Sending email to {config.user.email}...")
+    logger.info(f"Sending email to {config.user.email}...")
 
     try:
         with smtplib.SMTP(config.email.smtp_server, config.email.smtp_port) as server:
@@ -51,10 +54,10 @@ def send_daily_report(relevant_papers: list[dict], config: Config, env: EnvSetti
             server.login(env.smtp_username, env.smtp_password)
             server.send_message(msg)
 
-        print(f"Email sent successfully with {len(relevant_papers)} papers")
+        logger.info(f"Email sent successfully with {len(relevant_papers)} papers")
     except Exception as e:
-        print(f"Failed to send email: {e}")
-        print(f"Report is saved at: {report_path}")
+        logger.error(f"Failed to send email: {e}")
+        logger.info(f"Report is saved at: {report_path}")
         raise
 
 
@@ -241,8 +244,8 @@ def _save_html_report(html_body: str, subject: str, papers: list[dict]):
     with open(filepath, "w", encoding="utf-8") as f:
         f.write(html_body)
 
-    print(f"✓ Report saved to: {filepath}")
-    print(f"  Contains {len(papers)} relevant papers")
+    logger.info(f"Report saved to: {filepath}")
+    logger.info(f"Contains {len(papers)} relevant papers")
 
     return filepath
 
@@ -266,4 +269,4 @@ def _cleanup_old_reports():
             deleted_count += 1
 
     if deleted_count > 0:
-        print(f"  Cleaned up {deleted_count} old report(s)")
+        logger.info(f"Cleaned up {deleted_count} old report(s)")

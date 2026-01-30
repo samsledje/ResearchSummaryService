@@ -1,4 +1,4 @@
-.PHONY: help setup install run clean clear-cache clear-llm-cache clear-paper-cache clear-all lint format check test-config show-report latest stats
+.PHONY: help setup install run clean clear-cache clear-llm-cache clear-paper-cache clear-mypubs clear-all lint format check test test-config show-report latest stats test
 
 # Default target
 help:
@@ -15,6 +15,7 @@ help:
 	@echo "Cache Management:"
 	@echo "  make clear-cache    - Clear paper-level cache (per-URL analyses)"
 	@echo "  make clear-llm-cache - Clear batch-level LLM prompt cache"
+	@echo "  make clear-mypubs   - Clear publications and publication summary cache"
 	@echo "  make clear-all      - Clear all caches and processed URLs"
 	@echo "  make clean          - Alias for clear-all"
 	@echo ""
@@ -30,6 +31,7 @@ help:
 	@echo ""
 	@echo "Utilities:"
 	@echo "  make test-config    - Validate configuration files"
+	@echo "  make test          - Run test suite"
 	@echo "  make help           - Show this help message"
 
 # Setup and installation
@@ -55,8 +57,11 @@ clear-llm-cache:
 	@rm -rf data/llm_cache/
 	@echo "LLM cache cleared."
 
-clear-cache: clear-paper-cache
-	@echo "Paper cache cleared. Use 'make clear-all' to also clear LLM batch cache and processed URLs."
+clear-mypubs:
+	@echo "Clearing publications and publication summary cache..."
+	@rm -f data/publications.json
+	@rm -f data/publication_summary.json
+	@echo "Publications cache cleared."
 
 clear-all:
 	@echo "Clearing all caches and processed URLs..."
@@ -122,3 +127,8 @@ stats:
 test-config:
 	@echo "Validating configuration..."
 	@uv run python -c "from src.config import load_config; config, env = load_config(); print('✓ Configuration loaded successfully'); print(f'✓ Monitoring {len(config.feeds)} feeds'); print(f'✓ Using {config.llm.provider} ({config.llm.model})')"
+
+# Testing
+test:
+	@echo "Running test suite..."
+	uv run pytest tests/ -v

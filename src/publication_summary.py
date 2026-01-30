@@ -8,7 +8,10 @@ The summary is used as context when analyzing new papers, reducing token usage.
 
 import hashlib
 import json
+import logging
 from pathlib import Path
+
+logger = logging.getLogger(__name__)
 
 SUMMARY_CACHE_FILE = Path("data/publication_summary.json")
 
@@ -47,13 +50,13 @@ def load_summary_cache(publications: list[str]) -> str | None:
 
         current_hash = _hash_publications(publications)
         if cache.get("publications_hash") == current_hash:
-            print("   Using cached publication summary")
+            logger.info("Using cached publication summary")
             return cache.get("summary")
         else:
-            print("   Publications changed, will regenerate summary")
+            logger.info("Publications changed, will regenerate summary")
             return None
     except (json.JSONDecodeError, OSError) as e:
-        print(f"   Warning: Could not load summary cache: {e}")
+        logger.warning(f"Could not load summary cache: {e}")
         return None
 
 
@@ -76,7 +79,7 @@ def save_summary_cache(publications: list[str], summary: str) -> None:
     with open(SUMMARY_CACHE_FILE, "w") as f:
         json.dump(cache, f, indent=2)
 
-    print(f"   Saved publication summary ({len(publications)} papers)")
+    logger.info(f"Saved publication summary ({len(publications)} papers)")
 
 
 def generate_publication_summary(publications: list[str], llm_provider) -> str:
@@ -95,7 +98,7 @@ def generate_publication_summary(publications: list[str], llm_provider) -> str:
     if cached:
         return cached
 
-    print(f"   Generating publication summary for {len(publications)} papers...")
+    logger.info(f"Generating publication summary for {len(publications)} papers...")
 
     # Build prompt for summarization
     prompt = _build_summary_prompt(publications)
