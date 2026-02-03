@@ -1,0 +1,56 @@
+name: Research Summary Service - Daily Digest
+
+on:
+  schedule:
+    # 6 AM UTC daily (1 AM EST / 2 AM EDT)
+    - cron: '0 6 * * *'
+  workflow_dispatch:  # Allow manual triggers
+
+jobs:
+  generate-digest:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install uv
+        run: curl -LsSf https://astral.sh/uv/install.sh | sh
+
+      - name: Add uv to PATH
+        run: echo "$HOME/.cargo/bin" >> $GITHUB_PATH
+
+      - name: Restore cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            data/
+            .venv/
+          key: rss-${{ github.run_id }}
+          restore-keys: |
+            rss-
+
+      - name: Install dependencies
+        run: uv sync
+
+      - name: Run Research Summary Service
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          SMTP_USERNAME: ${{ secrets.SMTP_USERNAME }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          EMAIL_FROM: ${{ secrets.EMAIL_FROM }}
+        run: uv run python src/main.py
+
+      - name: Save cache
+        uses: actions/cache/save@v4
+        if: always()  # Save even if run fails
+        with:
+          path: |
+            data/
+            .venv/
+          key: rss-${{ github.run_id }}

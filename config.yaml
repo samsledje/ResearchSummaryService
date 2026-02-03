@@ -1,4 +1,4 @@
-# LitReport Configuration
+# Research Summary Service (RSS) Configuration
 
 # User Information
 user:
@@ -36,13 +36,13 @@ publications:
 
 # LLM Settings
 llm:
-  # provider: "ollama" # Options: "anthropic", "openai", "ollama"
-  # model: "llama3.2:3b" # Models: llama3.2:3b, qwen2.5:7b, mistral:7b, etc.
   provider: "openai"
-  model: "gpt-4o" # OpenAI Models: gpt-4o, gpt-4o-mini, gpt-4-turbo, gpt-4, gpt-3.5-turbo
+  model: "gpt-4o-mini" # Cost-effective for GitHub Actions automation
+  # Alternatives: gpt-4o, gpt-4-turbo, gpt-4, gpt-3.5-turbo
+  # For local testing with Ollama: llama3.2:3b, qwen2.5:7b, mistral:7b
   host: "http://localhost:11434" # Ollama server address (only for ollama provider)
   max_tokens: 4096
-  batch_size: 20 # Papers per batch (adjust for different LLMs)
+  batch_size: 10 # Papers per batch (LLMs tend to skip papers if batch is too large)
 
 # Email Settings
 email:

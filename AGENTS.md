@@ -1,10 +1,10 @@
-# LitReport - Agent Development Documentation
+# Research Summary Service - Agent Development Documentation
 
-This document captures the development history, architecture decisions, and implementation details for the LitReport project. It serves as a guide for AI agents and developers working on this codebase.
+This document captures the development history, architecture decisions, and implementation details for the Research Summary Service (RSS) project. It serves as a guide for AI agents and developers working on this codebase.
 
 ## Project Overview
 
-**LitReport** is an AI-powered scientific literature monitoring tool that:
+**Research Summary Service (RSS)** is an AI-powered scientific literature monitoring tool that:
 
 - Scrapes RSS feeds for new scientific papers daily
 - Uses LLMs to identify papers relevant to the user's research
@@ -34,7 +34,7 @@ The codebase prioritizes simplicity, readability, and maintainability over prema
 ## Project Structure
 
 ```
-LitReport/
+ResearchSummaryService/
 ├── config.yaml              # User configuration (feeds, keywords, settings)
 ├── .env                     # Secrets (API keys, SMTP credentials)
 ├── pyproject.toml           # Project metadata and dependencies
@@ -47,10 +47,16 @@ LitReport/
 │   ├── config.py           # Configuration loading with Pydantic
 │   ├── publications.py     # Fetch user's publications (3-tier fallback)
 │   ├── publication_summary.py  # LLM-based publication summarization
-│   ├── feeds.py            # RSS parsing and duplicate tracking
+│   ├── feeds_async.py      # Async RSS parsing and duplicate tracking
+│   ├── feeds.py            # RSS Paper dataclass (legacy sync module)
 │   ├── llm.py              # LLM provider abstraction layer
 │   ├── paper_cache.py      # Per-paper LLM response caching
+│   ├── validation.py       # Config and feed validation
 │   └── email_sender.py     # Email generation and HTML reports
+│
+├── .github/
+│   └── workflows/
+│       └── daily-digest.yml  # GitHub Actions automation workflow
 │
 ├── data/                   # Generated at runtime
 │   ├── publications.json   # Cached publications (7-day TTL)
@@ -60,7 +66,7 @@ LitReport/
 │   └── llm_cache/          # Cached LLM responses by prompt hash (batch-level)
 │
 └── reports/                # Generated at runtime
-    └── litreport_*.html    # HTML reports (7-day retention)
+    └── rss_*.html          # HTML reports (7-day retention)
 ```
 
 ## Module Details
@@ -248,10 +254,11 @@ publication_summary.json: {
 
 **Token Management**:
 
-- Abstract truncation: 300 chars (was 500, reduced for token limits)
+- Abstract truncation: 300 chars (reduced from 500 for token limits)
 - Publication summary: LLM-generated concise background (replaces raw title list)
-- Max tokens per response: 2000 (was 4000)
-- Batch size: 10 papers (tuned for GPT-4 context window)
+- Max tokens per response: 4096 (configurable in config.yaml)
+- Batch size: 10 papers (optimal for LLM attention span - they get "lazy" beyond this)
+- Relevance threshold: 6 (configurable, filters response parsing)
 
 ### 7. Email & Reporting (`email_sender.py`)
 
@@ -266,7 +273,7 @@ publication_summary.json: {
 **HTML Report Strategy**:
 
 - **Always** generate HTML file (not just on email failure)
-- Saved to `reports/litreport_{timestamp}.html`
+- Saved to `reports/rss_{timestamp}.html`
 - Automatic cleanup: Delete reports older than 7 days
 - Provides local archive for reference
 
@@ -371,12 +378,26 @@ This significantly reduces API costs when:
 
 ### Why Batch Papers in Groups of 10?
 
-**Token Limit Management**:
+LLM Attention Span Limitation**:
+
+- LLMs exhibit "laziness" with repetitive structured tasks
+- When given 15-20+ items to analyze, they thoroughly process the first ~8-12
+- Then start giving generic responses or skipping items entirely
+- This is especially true for structured output tasks like relevance scoring
+
+**Empirical Findings**:
+
+- Batch size of 20: LLM consistently analyzed only ~10 papers, ignored rest
+- Batch size of 10: LLM reliably analyzes all papers thoroughly
+- Smaller batches (5): Works but increases API calls unnecessarily
+
+**Token Considerations** (secondary):
 
 - GPT-4 max context: 8192 tokens
 - Prompt overhead: ~1500 tokens (publications, instructions)
 - 10 papers × 300 char abstracts × ~0.3 tokens/char ≈ 900 tokens
 - Response: ~2000 tokens
+- Total: ~4500 tokens (comfortable margin
 - Total: ~4500 tokens (safe margin for 8192 limit)
 
 **Failure Isolation**: One batch failing doesn't lose all work
@@ -651,7 +672,114 @@ When modifying this codebase:
 
 ---
 
-## Recent Changes (v0.2.0 - January 30, 2026)
+## Recent Changes
+
+### v0.3.0 - Production Ready (February 2-3, 2026)
+
+#### GitHub Actions Automation
+
+- **Added GitHub Actions workflow** (`.github/workflows/daily-digest.yml`)
+  - Scheduled daily execution at 6 AM UTC (1-2 AM EST)
+  - Manual trigger option via `workflow_dispatch`
+  - Cache strategy for persistent state (no git commits)
+  - State files cached in GitHub Actions cache (7-day retention)
+  - Works on private repositories (2,000 free minutes/month)
+
+#### Configuration Enhancements
+
+- **Added `relevance_threshold` parameter** to `processing` config
+  - Allows users to adjust minimum relevance score (1-10) for email inclusion
+  - Default: 6 (moderately relevant papers)
+  - Lower values = more papers, higher values = fewer but more relevant
+  - Passed to LLM prompt and response parser
+
+- **Updated default LLM settings** for cost optimization
+  - Default provider: `openai` (was mixed)
+  - Default model: `gpt-4o-mini` (cost-effective for automation)
+  - Batch size: 10 papers (optimized for LLM attention span)
+  - Added comment explaining LLM laziness with larger batches
+
+#### LLM Provider Improvements
+
+- **Enhanced prompt clarity** in `_build_prompt()`
+  - Explicitly instructs LLM to evaluate ALL papers in batch
+  - Shows paper count in prompt: "Review ALL {len(papers)} papers below"
+  - Prevents LLM from skipping papers in batches
+
+- **Fixed f-string/format() mixing bug**
+  - Removed `.format()` call that conflicted with f-string syntax
+  - All template variables now use f-string interpolation
+  - Resolved `ValueError: unexpected '{' in field name` error
+
+- **Configurable relevance threshold** throughout stack
+  - `_build_prompt()` accepts and uses `relevance_threshold` parameter
+  - `_parse_response()` accepts and uses `relevance_threshold` for filtering
+  - All three providers (Anthropic, OpenAI, Ollama) pass threshold through
+  - Main orchestrator passes `config.processing.relevance_threshold` to LLM
+
+#### Documentation Overhaul
+
+- **Completely rewrote README.md** for user-friendliness
+  - Removed technical implementation details
+  - Added clear installation instructions (local + GitHub Actions)
+  - Separated setup steps clearly
+  - Added configuration reference section
+  - Improved troubleshooting with common issues
+  - Reduced from 500+ lines to 288 lines
+  - Focus on user workflow, not developer internals
+3.0 - Current State (February 3, 2026)
+
+**Architecture**:
+
+- GitHub Actions workflow for automated daily execution
+- Async RSS feed processing with `feeds_async.py`
+- Abstract `BaseLLMProvider` with three concrete implementations
+- Structured logging throughout all modules
+- Input validation with `validation.py`
+- Paper-level and batch-level LLM caching
+- Configurable relevance threshold system
+- Test suite with `ConcreteLLMProvider` helper
+
+**Working Features**:
+
+- **Automated execution** via GitHub Actions (scheduled + manual triggers)
+- Configuration loading with Pydantic (relevance_threshold, batch_size, etc.)
+- Async RSS parsing (concurrent feed fetching)
+- Publication fetching (3-tier fallback: cache → Scholar → website → manual)
+- Publication summarization (LLM-based, hash-validated caching)
+- Paper analysis (Anthropic, OpenAI, Ollama providers)
+- **Relevance threshold filtering** (configurable 1-10 scale)
+- Paper-level caching (per-URL results, prevents duplicate analysis)
+- Batch-level caching (per-prompt hash, development optimization)
+- Email generation and sending (HTML + plain text)
+- HTML report generation and archival (7-day retention)
+- Input validation at startup (feeds, API keys, config schema)
+- Duplicate prevention (`processed.json` tracking)
+
+**Default Configuration**:
+
+- LLM: OpenAI GPT-4o-mini (cost-effective)
+- Batch size: 10 papers (optimal for LLM attention)
+- Relevance threshold: 6 (moderately relevant)
+- Days to check: 5 (lookback window)
+- Publication cache: 7 days
+- Report retention: 7 days
+
+**Known Issues**:
+
+- Pydantic deprecation warning (class-based `config` syntax - cosmetic only)
+- Limited test coverage (basic functionality only, no integration tests)
+
+**Breaking Changes from v0.2.0**:
+
+- `config.yaml` now includes `processing.relevance_threshold` parameter
+- LLM provider methods now require `relevance_threshold` keyword argument
+- Default LLM changed from Claude to GPT-4o-mini (update config if needed)
+- Batch size reduced from 20 to 10 (better results, may need more API calls)
+
+---
+
+### v0.2.0 - Bug Fixes and Async (January 30, 2026)
 
 ### Critical Bug Fixes
 
@@ -704,68 +832,71 @@ When modifying this codebase:
 
 ---
 
-## Version History
+## Deployment Guide
 
-### v0.2.0 - Current State (January 30, 2026)
+### GitHub Actions Deployment (Recommended)
 
-**Architecture**:
+**Prerequisites**:
 
-- Async RSS feed processing with `feeds_async.py`
-- Abstract `BaseLLMProvider` with three concrete implementations
-- Structured logging throughout all modules
-- Input validation with `validation.py`
-- Paper-level and batch-level LLM caching
-- Test suite with `ConcreteLLMProvider` helper
+1. GitHub account with repository (can be private)
+2. OpenAI or Anthropic API key
+3. Gmail account with 2FA enabled and app password
 
-**Working Features**:
+**Setup Steps**:
 
-- Configuration loading (Pydantic)
-- Async RSS parsing (concurrent feed fetching)
-- Publication fetching (3-tier fallback)
-- Publication summarization (LLM-based, cached)
-- Paper analysis (Anthropic, OpenAI, Ollama providers)
-- Paper-level caching (per-URL results)
-- Batch-level caching (per-prompt hash)
-- Email generation and sending
-- HTML report generation and archival
-- Input validation at startup
+1. **Local setup and testing**:
 
-**Known Issues**:
+   ```bash
+   make setup
+   cp .env.example .env
+   # Edit .env with API keys
+   # Edit config.yaml with feeds and keywords
+   make run  # Test locally
+   ```
 
-- Pydantic deprecation warning (class-based `config` syntax)
-- Limited test coverage (basic functionality only)
+2. **Push to GitHub**:
 
-**Breaking Changes from v0.1.0**:
+   ```bash
+   git add .
+   git commit -m "Initial setup"
+   git push origin main
+   ```
 
-- `main.py` now async (must use `asyncio.run(main())`)
-- Imports changed from `feeds` to `feeds_async`
-- All LLM providers require keyword arguments
-- Logging must be configured before use
+3. **Add repository secrets** (Settings → Secrets → Actions):
+   - `OPENAI_API_KEY` or `ANTHROPIC_API_KEY`
+   - `SMTP_USERNAME` (Gmail address)
+   - `SMTP_PASSWORD` (Gmail app password)
+   - `EMAIL_FROM` (same as SMTP_USERNAME)
 
-### v0.1.0 - Initial Implementation (January 27, 2026)
+4. **Enable workflow**:
+   - Actions tab → Enable workflows
+   - Daily Literature Digest → Run workflow (test)
 
-**Features**:
+5. **Monitor**:
+   - Check Actions tab for run history
+   - Enable email notifications for failures
+   - Check logs for any issues
 
-- RSS feed parsing
-- Google Scholar integration
-- LLM analysis (Anthropic, OpenAI)
-- Email sending
-- HTML report generation
+**Cost**: ~$0.04-0.20/month for LLM API calls, $0 for GitHub Actions
 
-**Architecture**:
+### Local Cron Deployment (Alternative)
 
-- uv for dependency management
-- ruff for linting/formatting
-- Pydantic for configuration
-- JSON for state management
+**For users who prefer local execution:**
 
-**Key Decisions**:
+```bash
+# Edit crontab
+crontab -e
 
-- Simple, single-user design
-- Configuration-driven
-- No database
-- 7-day report retention
+# Add daily execution at 8 AM
+0 8 * * * cd /path/to/research-summary-service && make run >> /tmp/rss.log 2>&1
+```
+
+**Limitations**:
+
+- Computer must be on and awake
+- No automatic retries on failure
+- Manual monitoring required
 
 ---
 
-*Last Updated: January 30, 2026*
+*Last Updated: February 3, 2026*

@@ -1,7 +1,7 @@
 [project]
-name = "litreport"
-version = "0.1.0"
-description = "AI-powered scientific literature monitoring tool"
+name = "research-summary-service"
+version = "0.3.0"
+description = "Research Summary Service (RSS) - AI-powered literature monitoring that delivers relevant papers to your inbox"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [

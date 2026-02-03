@@ -1,386 +1,273 @@
-# LitReport 📚
+# Research Summary Service (RSS) 📚
 
-**Never miss a relevant paper again.** LitReport monitors scientific RSS feeds, uses AI to identify papers related to your research, and emails you a daily summary of what matters.
+**AI-powered literature monitoring that delivers relevant papers to your inbox daily.**
+
+Research Summary Service monitors scientific RSS feeds (yes, RSS for RSS feeds!), uses AI to identify papers related to your research, and emails you a personalized summary every morning.
+
+---
 
 ## What It Does
 
-- 📰 Monitors RSS feeds from arXiv, Nature, Science, and other journals
-- 🤖 Uses AI (Claude, GPT, or local Ollama) to compare papers to your research
-- 📧 Sends daily email summaries with the most relevant papers
-- 💾 Saves local HTML reports you can browse anytime
-- 🚀 Runs automatically in the background - set it and forget it
+- 🔍 **Monitors** RSS feeds from arXiv, bioRxiv, Nature, and other journals
+- 🤖 **Analyzes** each paper with AI to determine relevance to your research
+- 📧 **Emails** you a daily digest with summaries of relevant papers
+- 🚀 **Runs automatically** via GitHub Actions (no server needed)
 
-## Quick Start
+---
 
-### 1. Install Dependencies
+## Installation (Local)
 
-First, install `uv` (a fast Python package manager):
+### 1. Install uv Package Manager
 
 ```bash
 curl -LsSf https://astral.sh/uv/install.sh | sh
 ```
 
-Then install LitReport's dependencies:
+### 2. Clone and Setup
 
 ```bash
+git clone https://github.com/yourusername/research-summary-service.git
+cd research-summary-service
 make setup
 ```
 
-### 2. Get Your API Keys
+### 3. Get API Keys
 
-You'll need API keys from at least one LLM provider:
+Choose your LLM provider:
 
-- **Anthropic (Claude)**: Get key at [console.anthropic.com](https://console.anthropic.com/) (recommended - best quality)
-- **OpenAI (GPT)**: Get key at [platform.openai.com](https://platform.openai.com/)
-- **Ollama (Local)**: Free! [Download Ollama](https://ollama.ai/) and run `ollama pull llama3.2:3b`
+- **OpenAI (GPT)**: [platform.openai.com](https://platform.openai.com/) → API Keys → Create new secret key
+- **Anthropic (Claude)**: [console.anthropic.com](https://console.anthropic.com/) → API Keys → Create key
+- **Ollama (Local)**: [Download Ollama](https://ollama.ai/) → Run `ollama pull llama3.2:3b` (free, no API key needed)
 
-### 3. Set Up Email (Gmail)
+**Gmail App Password** (for sending emails):
 
-Gmail requires a special app password:
-
-1. Enable 2-Factor Authentication: [myaccount.google.com/security](https://myaccount.google.com/security)
+1. Enable 2FA: [myaccount.google.com/security](https://myaccount.google.com/security)
 2. Create app password: [myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords)
-   - Select "Mail" → "Other" → Name it "LitReport"
-   - Copy the 16-character password shown
+3. Select "Mail" → "Other (Custom name)" → Name it "Research Summary Service"
+4. Copy the 16-character password
 
-### 4. Configure LitReport
+### 4. Configure Environment
 
-Create your configuration file:
+Create `.env` file:
 
 ```bash
 cp .env.example .env
 ```
 
-Edit `.env` and add your credentials:
+Edit `.env` with your credentials:
 
 ```bash
-# LLM Provider (choose one)
-ANTHROPIC_API_KEY=sk-ant-xxxxx          # If using Claude
+# Choose ONE LLM provider
 OPENAI_API_KEY=sk-xxxxx                 # If using GPT
-# (Ollama doesn't need a key)
+# ANTHROPIC_API_KEY=sk-ant-xxxxx        # If using Claude
+# (Ollama doesn't need API key)
 
-# Email Settings
+# Email (Gmail)
 SMTP_USERNAME=your-email@gmail.com
-SMTP_PASSWORD=abcdefghijklmnop          # The 16-char app password (no spaces)
-EMAIL_FROM=your-email@gmail.com         # Same as SMTP_USERNAME
+SMTP_PASSWORD=abcdefghijklmnop          # 16-char app password (no spaces!)
+EMAIL_FROM=your-email@gmail.com
 ```
 
-Edit `config.yaml` to customize:
+### 5. Customize Configuration
+
+Edit `config.yaml`:
 
 ```yaml
-# Your information
 user:
   name: "Your Name"
   email: "your-email@gmail.com"
 
-# Keywords that define your research interests
 keywords:
-  - "machine learning"
-  - "protein structure"
-  - "your research topics here"
+  - "your research topic"
+  - "another keyword"
+  - "specific method"
 
-# RSS feeds to monitor (examples included, add your own!)
 feeds:
-  - name: "arXiv CS.AI"
+  - name: "arXiv AI"
     url: "http://export.arxiv.org/rss/cs.AI"
-  - name: "Nature"
-    url: "https://www.nature.com/nature.rss"
+  # Add more feeds below
 
-# Which LLM to use
 llm:
-  provider: "anthropic"  # or "openai" or "ollama"
-  model: "claude-3-5-sonnet-20241022"
+  provider: "openai"              # or "anthropic" or "ollama"
+  model: "gpt-4o-mini"            # Cost-effective option
 ```
 
-### 5. Test It
-
-Run LitReport manually to make sure everything works:
+### 6. Test Run
 
 ```bash
 make run
 ```
 
-You should see it:
+Check your email for the digest!
 
-1. Customization
+---
 
-### Finding RSS Feeds
+## GitHub Actions Setup (Recommended)
 
-Popular sources:
+### 1. Complete Local Installation First
 
-- **arXiv**: `http://export.arxiv.org/rss/[category]`
-  - CS.AI, CS.LG, CS.CL, physics, math, bio, etc.
-  - Full list: [arxiv.org/help/rss](https://arxiv.org/help/rss)
-- **Nature journals**: `https://www.nature.com/[journal].rss`
-- **Science**: Check individual journal websites
-- **PubMed**: Set up searches and get RSS feeds
-- **bioRxiv/medRxiv**: Available on their websites
+Follow steps 1-6 above to set up locally and verify it works with `make run`.
 
-### Adjusting Relevance
+### 2. Push to GitHub
 
-Edit `config.yaml`:
+```bash
+git add .
+git commit -m "Initial Research Summary Service setup"
+git push origin main
+```
+
+**Note:** Your repository can be **private** - GitHub Actions works on private repos with 2,000 free minutes/month (way more than you'll use).
+
+### 3. Add Repository Secrets
+
+On GitHub, go to: **Settings** → **Secrets and variables** → **Actions** → **New repository secret**
+
+Add these secrets (values from your `.env` file):
+
+| Secret Name | Value |
+|-------------|-------|
+| `OPENAI_API_KEY` | Your OpenAI API key (if using GPT) |
+| `ANTHROPIC_API_KEY` | Your Anthropic API key (if using Claude) |
+| `SMTP_USERNAME` | Your Gmail address |
+| `SMTP_PASSWORD` | Your Gmail app password (16 characters) |
+| `EMAIL_FROM` | Your Gmail address (same as SMTP_USERNAME) |
+
+### 4. Enable Actions
+
+Go to the **Actions** tab in your repository → Enable workflows.
+
+The workflow is already configured in `.github/workflows/daily-digest.yml` to run at **6 AM UTC** (1-2 AM EST) every day.
+
+### 5. Test the Workflow
+
+- Go to **Actions** tab → **Daily Literature Digest** workflow
+- Click **Run workflow** → **Run workflow** (manual trigger)
+- Watch the logs to verify it completes successfully
+- Check your email!
+
+### 6. Monitor Runs
+
+- **View history:** Actions tab shows all runs
+- **Email notifications:** Settings → Notifications → ✅ Send notifications for failed workflows
+- **Logs:** Click any run to see detailed execution logs
+
+**Cost:** ~$0.04-0.20/month for LLM API calls, $0 for GitHub Actions.
+
+---
+
+## Configuration Reference
+
+### Important Parameters
+
+**`config.yaml` settings:**
 
 ```yaml
-# More keywords = more papers found
-keywords:
-  - "specific terms"
-  - "related to"
-  - "your research"
+# Processing settings
+processing:
+  days_to_check: 5              # How far back to look for papers (in days)
+  relevance_threshold: 6        # Minimum score (1-10) to include in email
+                                # Lower = more papers, Higher = fewer but more relevant
 
-# Add your publications so AI knows your work
+# LLM settings
+llm:
+  provider: "openai"            # "openai", "anthropic", or "ollama"
+  model: "gpt-4o-mini"          # Cost-effective ($0.12/month typical usage)
+                                # Alternatives: "gpt-4o", "claude-3-5-sonnet-20241022"
+  batch_size: 10                # Papers analyzed per API call
+                                # (Don't change - LLMs get lazy with larger batches)
+
+# Publications (helps AI understand your research)
 publications:
   google_scholar_url: "https://scholar.google.com/citations?user=YOUR_ID"
-  # Or list them manually:
+  # OR manually list key papers:
   manual_list:
     - "Your important paper title"
 ```
 
-The AI uses your keywords and publications to judge relevance on a 1-10 scale. Papers scoring 6+ are included in your email.
+### Finding RSS Feeds
+
+**Popular sources:**
+
+- **arXiv:** `http://export.arxiv.org/rss/{category}`
+  - Replace `{category}` with: cs.AI, cs.LG, cs.CL, q-bio, physics, math, etc.
+  - Full list: [arxiv.org/help/rss](https://arxiv.org/help/rss)
+
+- **bioRxiv/medRxiv:** Available on journal websites
+  - Example: `http://connect.biorxiv.org/biorxiv_xml.php?subject=bioinformatics`
+
+- **Nature:** `https://www.nature.com/{journal}.rss`
+  - Replace `{journal}` with: nature, nmeth, nbt, etc.
+
+- **PubMed:** Create saved searches and get RSS feeds
+
+- **PLoS, PNAS, etc.:** Check individual journal websites for RSS links
+
+---
 
 ## Useful Commands
 
 ```bash
-make run            # Run LitReport now
-make latest         # View the latest report in your browser
-make stats          # See cache statistics
-make clear-all      # Clear all caches (fresh start)
-make help           # Show all available commands
+make run              # Run Research Summary Service now
+make latest           # View latest HTML report
+make stats            # Show cache statistics
+make clear-all        # Clear all caches (fresh start)
+make clear-cache      # Clear paper-level cache
+make clear-mypubs     # Clear publications cache
+make help             # Show all commands
 ```
+
+---
 
 ## Troubleshooting
 
-### No email received
+### No Email Received
 
-1. Check spam folder
-2. Verify email settings in `.env`:
-   - `SMTP_USERNAME` = your full email address
-   - `SMTP_PASSWORD` = the 16-character app password (no spaces)
+1. **Check spam folder**
+2. **Verify `.env` settings:**
+   - `SMTP_USERNAME` = your full Gmail address
+   - `SMTP_PASSWORD` = 16-character app password (no spaces)
    - `EMAIL_FROM` = same as SMTP_USERNAME
-3. Test manually with `make run` and watch for errors
+3. **Verify 2FA enabled** on Google account
+4. **Test locally:** Run `make run` and watch for error messages
 
-### "Authentication failed" error
+### Authentication Failed Error
 
-- Make sure you created an **app password**, not using your regular Gmail password
-- 2-Factor Authentication must be enabled on your Google account
+- Use **app password**, not your regular Gmail password
 - Remove any spaces from the app password
+- Verify 2FA is enabled on your Google account
+- Double-check the password was copied correctly
 
-### No papers found
+### No Papers Found
 
-- Check that RSS feed URLs are correct (try opening them in a browser)
-- Ensure your keywords match the type of papers in those feeds
-- Try running with `make run` to see what's happening
+- **Check feeds are accessible:** Open feed URLs in your browser
+- **Keywords too specific:** Try broader terms
+- **Already processed:** Use `make clear-all` to reset and reprocess everything
+- **Days to check:** Increase `processing.days_to_check` in config.yaml
 
-### "Module not found" or "Command not found"
+### Only Getting 4-5 Papers
 
-Run `make setup` again to install dependencies
+This is normal! Research Summary Service **avoids reprocessing papers** you've already seen:
 
-## Advanced Setup (macOS)
+- Papers are tracked in `data/processed.json`
+- Only **new** papers since your last run are analyzed
+- This saves you API costs
+- Use `make clear-all` to reset if you want to reprocess old papers
 
-<details>
-<summary>Click to expand detailed launchd setup</summary>
-
-For more reliable scheduling that runs even after sleep, cchctl load ~/Library/LaunchAgents/com.litreport.daily.plist
-
-```
-
-**Linux/Unix (using cron):**
-
-```bash
-crontab -e
-# Add this line to run weekdays at 8 AM:
-0 8 * * 1-5 cd /path/to/LitReport && make run >> /tmp/litreport.log 2>&1
-```
-
-**Note:** Cron won't run if your computer is asleep!
-
-## Scheduling Options
-
-### Option 1: Cron (Simple, but requires laptop to be awake)
-
-**Weekdays only at 8 AM:**
+### Module Not Found / Command Not Found
 
 ```bash
-crontab -e
-# Add: 0 8 * * 1-5 cd /Users/ssledzieski/GitHub/LitReport && make run >> /tmp/litreport.log 2>&1
+make setup  # Reinstall dependencies
 ```
 
-**Limitations:**
-
-- Won't run if laptop is asleep/closed
-- Jobs are skipped if laptop is off at scheduled time
-
-### Option 2: launchd (Recommended for macOS)
-
-For more reliable scheduling that handles sleep/wake, create a launchd plist:
-
-1. Create `~/Library/LaunchAgents/com.litreport.daily.plist`:
-
-```xml
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-    <key>Label</key>
-    <string>com.litreport.daily</string>
-
-    <key>ProgramArguments</key>
-    <array>
-        <string>/bin/bash</string>
-        <string>-l</string>
-        <string>-c</string>
-        <string>cd /Users/ssledzieski/GitHub/LitReport && /usr/bin/make run</string>
-    </array>
-
-    <key>WorkingDirectory</key>
-    <string>/Users/ssledzieski/GitHub/LitReport</string>
-
-    <key>StandardOutPath</key>
-    <string>/tmp/litreport.log</string>
-
-    <key>StandardErrorPath</key>
-    <string>/tmp/litreport_error.log</string>
-
-    <key>StartCalendarInterval</key>
-    <array>
-        <dict>
-            <key>Hour</key>
-            <integer>10</integer>
-            <key>Minute</key>
-            <integer>0</integer>
-            <key>Weekday</key>
-            <integer>1</integer>
-        </dict>
-        <dict>
-            <key>Hour</key>
-            <integer>10</integer>
-            <key>Minute</key>
-            <integer>0</integer>
-            <key>Weekday</key>
-            <integer>2</integer>
-        </dict>
-        <dict>
-            <key>Hour</key>
-            <integer>10</integer>
-This approach runs even after your computer wakes from sleep.
-
-</details>
-
-## How LitReport Works
-
-1. **Learns your research** - Fetches your publications from Google Scholar
-2. **Monitors feeds** - Checks RSS feeds for new papers daily
-3. **AI analysis** - Compares each paper against your work and keywords
-4. **Smart caching** - Remembers papers it's already analyzed (saves API costs!)
-5. **Email summary** - Sends you the relevant papers with AI-generated summaries
-6. **Local archive** - Saves HTML reports you can browse anytime
-
-## About
-
-LitReport helps researchers stay current without drowning in papers. It's designed to:
-
-- Be simple to set up and use
-- Run reliably in the background
-- Cost very little to operate (caching minimizes API calls)
-- Give you back time for actual research
-
-**Cost estimate:** ~$1-5/month for API calls, depending on number of feeds
-
-## Contributing
-
-Found a bug? Have a feature idea? Pull requests welcome!
-
-For major changes, see `AGENTS.md` for architecture details.
-
-Gmail requires an **app-specific password** (not your regular Gmail password) for sending emails via SMTP.
-
-**Step-by-step setup:**
-
-1. **Enable 2-Factor Authentication on your Google account:**
-   - Go to <https://myaccount.google.com/security>
-   - Under "How you sign in to Google", enable "2-Step Verification"
-
-2. **Generate an app-specific password:**
-   - Go to <https://myaccount.google.com/apppasswords>
-   - Select "Mail" and "Other (Custom name)"
-   - Name it "LitReport" and click Generate
-   - Google will show you a 16-character password (e.g., `abcd efgh ijkl mnop`)
-
-3. **Update your `.env` file:**
-
-   ```bash
-   SMTP_USERNAME=your-email@gmail.com
-   SMTP_PASSWORD=abcdefghijklmnop  # The 16-char password (no spaces)
-   ```
-
-1. **Update your `config.yaml` file:**
-
-   ```yaml
-   email:
-     smtp_server: "smtp.gmail.com"
-     smtp_port: 587
-     from_address: "your-email@gmail.com"  # Same as SMTP_USERNAME
-   ```
-
-**Alternative email providers:**
-
-- **Outlook/Hotmail**: Use `smtp.office365.com:587`
-- **Yahoo**: Use `smtp.mail.yahoo.com:587` (also requires app password)
-- **Custom SMTP**: Contact your email provider for SMTP settings
-
-**Troubleshooting:**
-
-- If you get authentication errors, verify your app password was copied correctly (no spaces)
-- Make sure `from_address` in `config.yaml` matches `SMTP_USERNAME` in `.env`
-- Check that 2FA is enabled on your Google account
-
-### LLM Providers
-
-- **Anthropic**: Get API key from <https://console.anthropic.com/>
-- **OpenAI**: Get API key from <https://platform.openai.com/>
-
-### RSS Feeds
-
-Common scientific RSS feeds:
-
-- arXiv: `http://export.arxiv.org/rss/{category}`
-- Nature: `https://www.nature.com/{journal}.rss`
-- Science: Various feeds available on journal websites
-
-## Project Structure
-
-```
-LitReport/
-├── config.yaml          # Main configuration
-├── .env                 # API keys and secrets
-├── Makefile             # Common development tasks
-├── pyproject.toml       # Python dependencies
-├── src/
-│   ├── main.py         # Entry point
-│   ├── config.py       # Configuration loader
-│   ├── publications.py # Publication fetching
-│   ├── feeds.py        # RSS feed parsing
-│   ├── llm.py          # LLM provider abstraction
-│   ├── paper_cache.py  # Per-paper LLM response cache
-│   └── email_sender.py # Email generation and sending
-├── data/               # Cached data and tracking
-│   ├── paper_cache.json    # Per-paper LLM analyses
-│   ├── publications.json   # Cached publications
-│   ├── processed.json      # Processed paper URLs
-│   └── llm_cache/          # Batch-level LLM cache
-└── reports/            # Generated HTML reports
-```
-
-## How It Works
-
-1. Fetches your publications from Google Scholar (or manual list)
-2. Parses configured RSS feeds for new papers
-3. **Checks per-paper cache** for previously analyzed papers
-4. Sends uncached papers to LLM for relevance analysis against your work
-5. **Caches LLM responses** to avoid duplicate API costs
-6. Generates HTML email with relevant papers and key findings
-7. **Saves local HTML reports** (7-day retention) for reference
-8. Tracks processed papers to avoid duplicates
+---
 
 ## License
 
-MIT
+MIT License - see LICENSE file for details.
+
+---
+
+## Support
+
+- **Issues:** [github.com/yourusername/research-summary-service/issues](https://github.com/yourusername/research-summary-service/issues)
+- **Development docs:** See `AGENTS.md` for architecture details

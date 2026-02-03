@@ -98,7 +98,9 @@ Research Summary:
 My Research Keywords: {keywords_text}
 
 TASK:
-Review the following papers and identify which ones are RELEVANT to my research. A paper is relevant if it:
+Review ALL {len(papers)} papers below and identify which ones are RELEVANT to my research. You must evaluate EVERY paper in the list.
+
+A paper is relevant if it:
 1. Relates to my research keywords or topics
 2. Builds upon or cites similar work to my publications
 3. Uses similar methods or approaches
@@ -124,7 +126,7 @@ Only include papers with relevance score >= {relevance_threshold}. If no papers 
 
 PAPERS TO REVIEW:
 {papers_text}
-""".format(relevance_threshold=relevance_threshold, papers_text=papers_text)
+"""
         return prompt
 
     def _parse_response(

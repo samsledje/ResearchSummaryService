@@ -1,4 +1,4 @@
-"""Configuration loader for LitReport."""
+"""Configuration loader for Research Summary Service."""
 
 import logging
 from pathlib import Path
@@ -13,7 +13,7 @@ load_dotenv()
 
 
 def setup_logging(level: str = "INFO"):
-    """Setup logging configuration for LitReport."""
+    """Setup logging configuration for Research Summary Service."""
     logging.basicConfig(
         level=getattr(logging, level.upper()),
         format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",

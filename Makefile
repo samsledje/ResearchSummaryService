@@ -2,8 +2,8 @@
 
 # Default target
 help:
-	@echo "LitReport - Available Make Targets"
-	@echo "===================================="
+	@echo "Research Summary Service (RSS) - Available Make Targets"
+	@echo "========================================================"
 	@echo ""
 	@echo "Setup & Installation:"
 	@echo "  make setup          - Install dependencies with uv (alias: install)"
@@ -43,7 +43,7 @@ install: setup
 
 # Run the reporter
 run:
-	@echo "Running LitReport..."
+	@echo "Running Research Summary Service..."
 	uv run python src/main.py
 
 # Cache management
@@ -89,10 +89,10 @@ check:
 
 # Reports and statistics
 show-report:
-	@if [ -z "$$(ls -t reports/litreport_*.html 2>/dev/null | head -n1)" ]; then \
+	@if [ -z "$$(ls -t reports/rss_*.html 2>/dev/null | head -n1)" ]; then \
 		echo "No reports found in reports/ directory."; \
 	else \
-		LATEST=$$(ls -t reports/litreport_*.html | head -n1); \
+		LATEST=$$(ls -t reports/rss_*.html | head -n1); \
 		echo "Latest report: $$LATEST"; \
 		echo ""; \
 		echo "================================================="; \
@@ -102,8 +102,8 @@ show-report:
 latest: show-report
 
 stats:
-	@echo "LitReport Cache Statistics"
-	@echo "=========================="
+	@echo "Research Summary Service Cache Statistics"
+	@echo "========================================="
 	@echo ""
 	@python3 -c "from src.paper_cache import get_cache_stats; import json; stats = get_cache_stats(); print(json.dumps(stats, indent=2))"
 	@echo ""
@@ -118,7 +118,7 @@ stats:
 		echo "LLM batch cache entries: 0"; \
 	fi
 	@if [ -d reports ]; then \
-		echo "Saved reports: $$(ls reports/litreport_*.html 2>/dev/null | wc -l | tr -d ' ')"; \
+		echo "Saved reports: $$(ls reports/rss_*.html 2>/dev/null | wc -l | tr -d ' ')"; \
 	else \
 		echo "Saved reports: 0"; \
 	fi

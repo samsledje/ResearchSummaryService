@@ -1,4 +1,4 @@
-"""Input validation utilities for LitReport configuration."""
+"""Input validation utilities for Research Summary Service configuration."""
 
 import logging
 import re

@@ -1,4 +1,4 @@
-"""Main entry point for LitReport daily execution."""
+"""Main entry point for Research Summary Service daily execution."""
 
 import asyncio
 import logging
@@ -22,7 +22,7 @@ async def main():
     setup_logging()
 
     logger.info("=" * 70)
-    logger.info("LitReport - Daily Literature Update")
+    logger.info("Research Summary Service - Daily Literature Update")
     logger.info(f"Started at: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
     logger.info("=" * 70)
 
